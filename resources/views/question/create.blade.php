@@ -1,4 +1,5 @@
 @extends('layouts.navbar')
+@section('back', route('tests.show', $test_id))
 
 @section('main-content')
 <form action="{{ route('questions.store', $test_id ) }}" method="POST" enctype="multipart/form-data">

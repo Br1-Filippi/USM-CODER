@@ -76,6 +76,32 @@ class QuestionFilesTest extends TestCase
             && str_ends_with($request['source_code'], "\nprint(input(\"n: \"))"));
     }
 
+    public function test_free_run_with_question_gets_its_files(): void
+    {
+        $this->storeQuestion(UploadedFile::fake()->createWithContent('años.txt', "3\n4\n"))->assertRedirect();
+        Http::fake(['*' => Http::response(['token' => 'abc', 'stdout' => "7\n", 'status' => ['id' => 3, 'description' => 'Accepted']])]);
+
+        $this->actingAs(User::where('tipo', 'profesor')->first())
+            ->postJson('/run-code', ['source_code' => 'print(7)', 'language_id' => 71, 'stdin' => '', 'question_id' => Question::first()->id])
+            ->assertOk()->assertJson(['stdout' => "7\n"]);
+
+        Http::assertSent(fn (Request $request) => str_contains(base64_decode($request['additional_files'] ?? ''), "años.txt3\n4\n"));
+    }
+
+    public function test_professor_review_has_the_student_console(): void
+    {
+        $this->storeQuestion(UploadedFile::fake()->createWithContent('años.txt', "3\n4\n"))->assertRedirect();
+        $professor = User::where('tipo', 'profesor')->first();
+        $question = Question::first();
+        $submission = DB::table('submissions')->insertGetId(['code' => 'print(7)', 'user_id' => $professor->id, 'question_id' => $question->id, 'score' => 100]);
+
+        $this->actingAs($professor)->get("/question/{$question->id}/submissions/$submission")
+            ->assertOk()
+            ->assertHeader('Cross-Origin-Embedder-Policy', 'credentialless')
+            ->assertSee('id="term"', false)
+            ->assertSee('años.txt');
+    }
+
     public function test_professor_single_test_runs_like_grading(): void
     {
         $this->storeQuestion(UploadedFile::fake()->createWithContent('años.txt', "3\n4\n"))->assertRedirect();

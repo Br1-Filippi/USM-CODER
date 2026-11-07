@@ -64,14 +64,16 @@ class CodeController extends Controller
             'source_code' => 'required|string',
             'language_id' => 'required|integer',
             'stdin' => 'nullable|string',
+            'question_id' => 'nullable|integer',
         ]);
 
+        // Con pregunta se ejecuta como en la corrección: con sus archivos y el parche de input().
+        $payload = $request->question_id
+            ? $this->gradingPayload(Question::findOrFail($request->question_id), $request->source_code, $request->language_id)
+            : ['source_code' => $request->source_code, 'language_id' => $request->language_id];
+
         try {
-            $response = $this->submitToJudge0([
-                'source_code' => $request->source_code,
-                'language_id' => $request->language_id,
-                'stdin' => $request->stdin ?? '',
-            ]);
+            $response = $this->submitToJudge0($payload + ['stdin' => $request->stdin ?? '']);
 
             if (!$response->successful()) {
                 throw new \Exception('Error al enviar código a Judge0. Status: ' . $response->status());
@@ -118,7 +120,7 @@ class CodeController extends Controller
 
             $data = $response->json();
             $output = trim($data['stdout'] ?? '');
-            $expected = trim($request->expected_output);
+            $expected = trim(str_replace("\r\n", "\n", $request->expected_output));
 
             return response()->json([
                 'passed' => $output === $expected,
@@ -177,7 +179,8 @@ class CodeController extends Controller
                 }
 
                 $output = trim($data['stdout'] ?? '');
-                $expected = trim($test->expected_output);
+                // El formulario guarda los saltos como \r\n y Judge0 responde con \n.
+                $expected = trim(str_replace("\r\n", "\n", $test->expected_output));
 
                 $ok = $output === $expected;
                 if ($ok) $passed++;

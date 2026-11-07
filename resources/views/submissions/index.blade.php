@@ -1,4 +1,5 @@
 @extends('layouts.navbar')
+@section('back', route('tests.show', $question->test_id))
 
 @section('main-content')
 <div class="container mt-5">

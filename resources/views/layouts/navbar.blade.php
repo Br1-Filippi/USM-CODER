@@ -14,9 +14,9 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 <div class="navbar-nav me-auto mb-2 mb-lg-0">
-                    <a href="{{ url()->previous() }}" class="btn btn-secondary">
-                        ← Volver
-                    </a>
+                    @hasSection('back')
+                    <a href="@yield('back')" class="btn btn-secondary">← Volver</a>
+                    @endif
                 </div>
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">

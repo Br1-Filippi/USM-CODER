@@ -2,18 +2,20 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
+use App\Models\User;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_root_shows_login_to_guests(): void
     {
-        $response = $this->get('/');
+        $this->get('/')->assertOk()->assertSee('Iniciar sesión');
+    }
 
-        $response->assertStatus(200);
+    public function test_root_sends_logged_in_users_to_landing(): void
+    {
+        $this->actingAs(new User)
+            ->get('/')
+            ->assertRedirect(route('landing'));
     }
 }

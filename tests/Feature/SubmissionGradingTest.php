@@ -49,6 +49,14 @@ class SubmissionGradingTest extends TestCase
         Http::assertSent(fn ($request) => $request->hasHeader('X-Auth-Token') && $request->hasHeader('X-RapidAPI-Key'));
     }
 
+    public function test_multiline_expected_output_from_form_matches(): void
+    {
+        DB::table('uni_tests')->update(['expected_output' => "1\r\n2"]);
+        Http::fake(['*' => Http::response(['stdout' => "1\n2\n", 'status' => ['id' => 3, 'description' => 'Accepted']])]);
+
+        $this->submit()->assertOk()->assertJson(['score' => 100]);
+    }
+
     public function test_judge0_failure_saves_no_grade(): void
     {
         Http::fakeSequence()

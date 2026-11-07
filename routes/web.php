@@ -17,7 +17,6 @@ use App\Http\Controllers\SebController;
 
 //Public Routes
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/loginForm', [UserController::class, 'loginForm'])->name('loginForm');
 Route::post('/login', [UserController::class, 'login'])->middleware('throttle:login')->name('login');
 Route::post('/logout', [UserController::class, 'logout'])->name('logout');
 Route::get('/registerForm', [UserController::class, 'registerForm'])->name('registerForm');
@@ -54,7 +53,7 @@ Route::middleware(['check.auth'])->group(function () {
     //Submission Routes
     Route::post('/question/{question_id}/submit', [SubmissionController::class, 'submitCode'])->name('submit-code');
     Route::get('/question/{question_id}/submissions', [SubmissionController::class, 'index'])->middleware('can:teacher-admin')->name('submissions.index');
-    Route::get('/question/{question_id}/submissions/{submission_id}', [SubmissionController::class, 'show'])->middleware('can:teacher-admin')->name('submissions.show');
+    Route::get('/question/{question_id}/submissions/{submission_id}', [SubmissionController::class, 'show'])->middleware(['can:teacher-admin', 'cross-origin-isolation'])->name('submissions.show');
 
 });
 

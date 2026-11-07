@@ -1,124 +1,71 @@
 @extends('layouts.navbar')
+@section('back', route('submissions.index', $question->id))
 
 @section('main-content')
-<div class="d-flex" style="height: calc(100vh - 56px); width: 100%;">
-    <!-- COLUMNA IZQUIERDA: Info y Acciones -->
-    <div class="bg-light border-end p-3 d-flex flex-column" style="width: 25%; overflow-y: auto;">
-        <h4 class="fw-bold text-primary mb-3">{{ $question->title }}</h4>
-        
-        <div class="card shadow-sm mb-3">
-            <div class="card-body">
-                <h6 class="text-muted mb-2">Enunciado</h6>
-                <p class="small mb-0">{{ $question->statement }}</p>
-            </div>
-        </div>
-
-        <div class="mt-auto">
-            <h6 class="text-secondary mb-2">Acciones</h6>
-            <button type="button" id="runCode" class="btn btn-success w-100 mb-2">
-                Ejecutar Código
-            </button>
-            <button type="button" id="reEvaluate" class="btn btn-warning w-100">
-                Re-evaluar
-            </button>
-        </div>
+<div class="d-flex flex-column" style="height: calc(100vh - 56px);">
+    <!-- BARRA: quién envió y qué nota sacó -->
+    <div class="d-flex align-items-center gap-3 px-3 py-2 border-bottom bg-white">
+        <span class="fw-bold">{{ $submission->user->email }}</span>
+        <span class="text-muted small">Envío #{{ $submission->id }}</span>
+        <span class="badge text-bg-primary fs-6 ms-auto">Puntaje: {{ $submission->score }}%</span>
     </div>
 
-    <!-- COLUMNA CENTRAL Y DERECHA -->
-    <div class="flex-grow-1 d-flex flex-column">
-        <!-- EDITOR DE CÓDIGO -->
-        <div class="flex-grow-1" style="min-height: 0;">
-            <div id="editor" style="height: 100%; width: 100%;"></div>
-        </div>
+    <div class="d-flex flex-grow-1" style="min-height: 0;">
+        <!-- IZQUIERDA: enunciado y casos de prueba -->
+        <div class="bg-light border-end p-3" style="width: 35%; overflow-y: auto;">
+            <h4 class="fw-bold text-primary mb-3">{{ $question->title }}</h4>
 
-        <!-- SECCIÓN INFERIOR: Tests y Output -->
-        <div class="border-top" style="height: 250px;">
-            <div class="row g-0 h-100">
-                <!-- Columna de Entrada/Salida -->
-                <div class="col-3 border-end d-flex flex-column">
-                    <div class="bg-dark text-white px-3 py-1">
-                        <small><strong>ENTRADA (stdin)</strong></small>
-                    </div>
-                    <textarea id="stdin" class="form-control border-0 rounded-0" 
-                              placeholder="Ingresa datos de prueba..." 
-                              style="resize: none; font-family: monospace; height: 50%;"></textarea>
-                    
-                    <div class="bg-dark text-white px-3 py-1 border-top">
-                        <small><strong>SALIDA (output)</strong></small>
-                    </div>
-                    <textarea id="output" class="form-control border-0 rounded-0" 
-                              readonly 
-                              placeholder="Resultado..." 
-                              style="resize: none; font-family: monospace; height: 50%;"></textarea>
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h6 class="text-muted mb-2">Enunciado</h6>
+                    <p class="small mb-0">{{ $question->statement }}</p>
                 </div>
+            </div>
 
-                <!-- Columna de Tests -->
-                <div class="col-9 d-flex flex-column">
-                    <div class="bg-dark text-white px-3 py-1 d-flex justify-content-between align-items-center">
-                        <small><strong>CASOS DE PRUEBA</strong></small>
-                        @if (!$unitests->isEmpty())
-                        <button class="btn btn-sm btn-success" id="runAllTests">
-                            Probar Todos
-                        </button>
-                        @endif
-                    </div>
-                    
-                    <div style="overflow-y: auto; overflow-x: hidden; height: 100%;" class="p-2">
-                        @if ($unitests->isEmpty())
-                            <div class="alert alert-info m-2">Esta pregunta no tiene tests configurados.</div>
-                        @else
-                            <div id="tests-list">
-                                @foreach ($unitests as $unitest)
-                                    <div class="card mb-2 shadow-sm test-card" data-test-index="{{ $loop->index }}">
-                                        <div class="card-body p-2">
-                                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                                <h6 class="fw-bold mb-0 small">Test #{{ $loop->iteration }}</h6>
-                                                <button class="btn btn-outline-primary btn-sm run-single-test" 
-                                                    data-stdin="{{ $unitest->stdin }}" 
-                                                    data-expected="{{ $unitest->expected_output }}">
-                                                    Ejecutar
-                                                </button>
-                                            </div>
-                                            <div class="row small">
-                                                <div class="col-6">
-                                                    <strong>Entrada:</strong> <code>{{ $unitest->stdin }}</code>
-                                                </div>
-                                                <div class="col-6">
-                                                    <strong>Esperado:</strong> <code>{{ $unitest->expected_output }}</code>
-                                                </div>
-                                            </div>
-                                            <p class="mb-0 mt-1 small">
-                                                <strong>Resultado:</strong> 
-                                                <span class="test-result text-secondary">Sin ejecutar</span>
-                                            </p>
-                                        </div>
-                                    </div>
-                                @endforeach
+            <button type="button" id="runCode" class="btn btn-success w-100 mb-3">
+                Ejecutar código
+            </button>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="text-secondary mb-0">Casos de prueba</h6>
+                @if (!$unitests->isEmpty())
+                <button class="btn btn-sm btn-success" id="runAllTests">Probar todos</button>
+                @endif
+            </div>
+
+            @if ($unitests->isEmpty())
+                <div class="alert alert-info">Esta pregunta no tiene tests configurados.</div>
+            @else
+                @foreach ($unitests as $unitest)
+                    <div class="card mb-2 shadow-sm test-card" data-test-index="{{ $loop->index }}">
+                        <div class="card-body p-2 small">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <strong>Caso #{{ $loop->iteration }}</strong>
+                                <button class="btn btn-outline-primary btn-sm py-0 run-single-test"
+                                    data-stdin="{{ $unitest->stdin }}"
+                                    data-expected="{{ $unitest->expected_output }}">
+                                    Ejecutar
+                                </button>
                             </div>
-                        @endif
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    Entrada
+                                    <pre class="bg-white border rounded p-1 mb-1">{{ $unitest->stdin }}</pre>
+                                </div>
+                                <div class="col-6">
+                                    Esperado
+                                    <pre class="bg-white border rounded p-1 mb-1">{{ $unitest->expected_output }}</pre>
+                                </div>
+                            </div>
+                            <strong>Resultado:</strong>
+                            <span class="test-result text-secondary">Sin ejecutar</span>
+                        </div>
                     </div>
-                </div>
-            </div>
+                @endforeach
+            @endif
         </div>
-    </div>
-</div>
 
-<!-- Modal para resultados de todos los tests -->
-<div class="modal fade" id="resultsModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Resultados de Tests</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <div id="modalSummary" class="mb-3"></div>
-                <div id="modalDetails"></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-            </div>
-        </div>
+        @include('question._runner', ['code' => $submission->code ?? '', 'readonly' => true])
     </div>
 </div>
 
@@ -139,76 +86,20 @@
 }
 </style>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-
 <script>
-(function () {
-    const starterCode = @json($submission->code ?? '// No hay código para esta submission...');
-
-    window.require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' }});
-    window.require(['vs/editor/editor.main'], function () {
-        window.editor = monaco.editor.create(document.getElementById('editor'), {
-            value: starterCode,
-            language: 'python',
-            theme: 'vs-light',
-            automaticLayout: true,
-            readOnly: true,
-            minimap: { enabled: false }
-        });
-    });
-})();
-
-
-document.getElementById('runCode').addEventListener('click', async () => {
-    const code = window.editor.getValue();
-    const stdin = document.getElementById('stdin').value;
-    const outputArea = document.getElementById('output');
-    outputArea.value = 'Ejecutando código...';
-
-    try {
-        const response = await fetch('{{ route("run-code") }}', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': '{{ csrf_token() }}'
-            },
-            body: JSON.stringify({
-                source_code: code,
-                language_id: {{ $question->language_id ?? 71 }},
-                stdin: stdin,
-                wait: true
-            })
-        });
-
-        const data = await response.json();
-
-        if (data.stderr) {
-            outputArea.value = `Error:\n${data.stderr}`;
-        } else if (data.compile_output) {
-            outputArea.value = `Error de compilación:\n${data.compile_output}`;
-        } else {
-            outputArea.value = `${data.stdout || '(sin salida)'}`;
-        }
-
-    } catch (err) {
-        outputArea.value = 'Error al ejecutar el código';
-        console.error(err);
-    }
-});
-
 document.querySelectorAll('.run-single-test').forEach(btn => {
     btn.addEventListener('click', async () => {
         const stdin = btn.dataset.stdin;
         const expected = btn.dataset.expected;
         const testCard = btn.closest('.test-card');
         const resultSpan = testCard.querySelector('.test-result');
-        const code = window.editor.getValue();
+        const code = window.mainModel.getValue();
 
         // Resetear estado visual
         resultSpan.textContent = 'Ejecutando...';
         resultSpan.classList.remove('success', 'error');
         testCard.classList.remove('passed', 'failed');
-        
+
         // Deshabilitar boton temporalmente
         btn.disabled = true;
         const originalText = btn.textContent;
@@ -262,17 +153,13 @@ document.querySelectorAll('.run-single-test').forEach(btn => {
 });
 
 document.getElementById('runAllTests')?.addEventListener('click', async () => {
-    const code = window.editor.getValue();
+    const code = window.mainModel.getValue();
     const runAllBtn = document.getElementById('runAllTests');
-    
-    console.log('Iniciando runAllTests...');
-    console.log('Question ID:', {{ $question->id }});
-    console.log('Language ID:', {{ $question->language_id ?? 71 }});
-    
+
     // Deshabilitar boton mientras se ejecuta
     runAllBtn.disabled = true;
     runAllBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Ejecutando...';
-    
+
     // Resetear todos los resultados
     document.querySelectorAll('.test-result').forEach(span => {
         span.textContent = 'Ejecutando...';
@@ -283,33 +170,25 @@ document.getElementById('runAllTests')?.addEventListener('click', async () => {
     });
 
     try {
-        const payload = {
-            source_code: code,
-            language_id: {{ $question->language_id ?? 71 }},
-            question_id: {{ $question->id }}
-        };
-        
-        console.log('Enviando payload:', payload);
-        
         const response = await fetch('{{ route("run-all-tests") }}', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+                source_code: code,
+                language_id: {{ $question->language_id ?? 71 }},
+                question_id: {{ $question->id }}
+            })
         });
 
-        console.log('Respuesta recibida:', response.status, response.statusText);
-        
         if (!response.ok) {
             const errorText = await response.text();
-            console.error('Error response:', errorText);
             throw new Error(`HTTP error! status: ${response.status}, body: ${errorText}`);
         }
 
         const data = await response.json();
-        console.log('Data recibida:', data);
 
         data.results.forEach((result) => {
             const testCard = document.querySelector(`[data-test-index="${result.test - 1}"]`);
@@ -334,72 +213,12 @@ document.getElementById('runAllTests')?.addEventListener('click', async () => {
         });
 
     } catch (error) {
-        console.error('Error catch:', error);
+        console.error(error);
         alert('Error al ejecutar los tests: ' + error.message);
     } finally {
         runAllBtn.disabled = false;
-        runAllBtn.textContent = 'Probar Todos';
+        runAllBtn.textContent = 'Probar todos';
     }
 });
-
-function showResultsModal(summary, results) {
-    const modalSummary = document.getElementById('modalSummary');
-    const modalDetails = document.getElementById('modalDetails');
-    
-    const summaryClass = summary.passed === summary.total ? 'alert-success' : 
-                        summary.passed > summary.failed ? 'alert-warning' : 'alert-danger';
-    
-    modalSummary.className = `alert ${summaryClass}`;
-    modalSummary.innerHTML = `
-        <h6 class="mb-2"><strong>Resumen de Ejecución</strong></h6>
-        <div class="row text-center">
-            <div class="col-4">
-                <div class="fs-4 fw-bold">${summary.total}</div>
-                <small>Total</small>
-            </div>
-            <div class="col-4">
-                <div class="fs-4 fw-bold text-success">${summary.passed}</div>
-                <small>Aprobados</small>
-            </div>
-            <div class="col-4">
-                <div class="fs-4 fw-bold text-danger">${summary.failed}</div>
-                <small>Fallados</small>
-            </div>
-        </div>
-        <div class="mt-2 text-center">
-            <strong>Porcentaje de éxito: ${summary.percentage}%</strong>
-        </div>
-    `;
-    
-    // Detalles de cada test
-    modalDetails.innerHTML = results.map(result => {
-        const statusClass = result.passed ? 'success' : 'danger';
-        const statusIcon = result.passed ? '✓' : '✗';
-        
-        return `
-            <div class="card mb-2 border-${statusClass}">
-                <div class="card-header bg-${statusClass} text-white py-1">
-                    <strong>${statusIcon} Test #${result.test_number}</strong>
-                </div>
-                <div class="card-body p-2 small">
-                    <div class="row">
-                        <div class="col-6">
-                            <strong>Entrada:</strong> <code>${result.stdin}</code>
-                        </div>
-                        <div class="col-6">
-                            <strong>Esperado:</strong> <code>${result.expected}</code>
-                        </div>
-                    </div>
-                    <div class="mt-1">
-                        <strong>Salida:</strong> <code>${result.output || 'vacío'}</code>
-                    </div>
-                    ${result.error ? `<div class="mt-1 text-danger"><strong>Error:</strong> ${result.error}</div>` : ''}
-                    ${result.stderr ? `<div class="mt-1 text-danger"><strong>stderr:</strong> ${result.stderr}</div>` : ''}
-                </div>
-            </div>
-        `;
-    }).join('');
-    
-}
 </script>
 @endsection

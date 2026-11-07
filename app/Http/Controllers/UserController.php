@@ -67,11 +67,6 @@ class UserController extends Controller
     }
 
 
-    public function loginForm()
-    {
-        return view('user.login');
-    }
-
     public function login(LoginRequest $request)
     {
         $request->authenticate();

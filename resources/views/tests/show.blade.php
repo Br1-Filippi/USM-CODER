@@ -1,4 +1,5 @@
 @extends('layouts.navbar')
+@section('back', route('landing'))
 
 @section('main-content')
 <div class="container py-4">
