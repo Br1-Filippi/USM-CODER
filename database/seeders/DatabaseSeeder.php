@@ -75,6 +75,8 @@ class DatabaseSeeder extends Seeder
         DB::table('users')->insert(['email' => 'student06@test.usm.cl', 'password' => Hash::make('Pass_Hd2sA4'), 'tipo' => 'alumno', 'deleted_at' => null]);
         DB::table('users')->insert(['email' => 'student07@test.usm.cl', 'password' => Hash::make('Pass_Ry8fU6'), 'tipo' => 'alumno', 'deleted_at' => null]);
         DB::table('users')->insert(['email' => 'student08@test.usm.cl', 'password' => Hash::make('Pass_Tz1eV3'), 'tipo' => 'alumno', 'deleted_at' => null]);
+
+        DB::table('users')->insert(['email' => 'testing@usm.cl', 'password' => Hash::make('1234'), 'tipo' => 'alumno', 'deleted_at' => null]);
         
     }
 }
